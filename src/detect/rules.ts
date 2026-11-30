@@ -81,6 +81,7 @@ function labelVariants(labels: string[]): string {
   const out = new Set<string>();
   for (const l of labels) {
     out.add(l);
+    out.add(l.charAt(0).toUpperCase() + l.slice(1));
     out.add(l.replace(/\b[a-z]/g, (c) => c.toUpperCase()));
     out.add(l.toUpperCase());
   }
@@ -209,7 +210,24 @@ const GENERIC_PATTERNS: PatternSpec[] = [
   },
 ];
 
-PATTERNS.push(...RU_PATTERNS, ...GENERIC_PATTERNS);
+// Names in form fields ("First name\nJOHN A", "Last name: DOE"), instant and without AI.
+const FORM_NAME_LABELS = labelVariants([
+  'first name', 'first name and middle initial', 'first name and initial', 'middle name', 'last name',
+  'surname', 'given name', 'family name',
+]);
+const FORM_PATTERNS: PatternSpec[] = [
+  {
+    re: new RegExp(
+      String.raw`\b(?:(?:[Yy]our|YOUR|[Ss]pouse'?s|SPOUSE'?S|[Dd]ependent'?s|DEPENDENT'?S)[ \t]+)?(?:${FORM_NAME_LABELS})[ \t]*(?::[ \t]*|\r?\n[ \t]*)([A-Z][A-Za-z'’-]+(?:[ \t]+(?:[A-Z]\.?|[A-Z][A-Za-z'’-]+))?)(?=[ \t]*(?:\r?\n|$))`,
+      'g',
+    ),
+    type: 'PERSON',
+    group: 1,
+    accept: (v) => !/^(last|first|middle|name|surname|initial|given|family|and)\b/i.test(v),
+  },
+];
+
+PATTERNS.push(...FORM_PATTERNS, ...RU_PATTERNS, ...GENERIC_PATTERNS);
 
 const BIRTH_CONTEXT = /(?:\bDOB|\bD\.O\.B\.|date of birth|birth ?date|\bborn(?:[ \t]+on)?|дата рождения|д\.\s?р\.|родил(?:ся|ась))[ \t]*[:-]?[ \t]*$/i;
 

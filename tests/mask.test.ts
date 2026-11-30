@@ -74,6 +74,15 @@ describe('name parts in separate form fields', () => {
     expect(vault.restore('[PERSON_1] is a dependent')).toBe('JOHN DOE is a dependent');
   });
 
+  it('finds names in form fields with patterns alone, before any AI', () => {
+    const text = 'Your first name and middle initial\nJOHN A\nLast name\nDOE\nDependents (1) First name\nMARY\nLast name\nDOE';
+    const vault = new Vault();
+    const masked = maskedText(text, labelFindings(text, detectWithRules(text), vault), vault);
+    expect(masked).not.toMatch(/JOHN|DOE|MARY/);
+    expect(masked).toContain('Last name\n[PERSON_1]');
+    expect(detectWithRules('First name\nLast name\n').filter((f) => f.type === 'PERSON')).toEqual([]);
+  });
+
   it('keeps two different people apart', () => {
     const text = 'Dear Ms. Jane Doe and Mr. Tom Lee,';
     const vault = new Vault();
