@@ -58,6 +58,7 @@ button {
   color: var(--text);
   padding: 0.6rem 1.15rem;
   transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.05s, color 0.15s;
+  white-space: nowrap;
 }
 button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
 button:active:not(:disabled) { transform: translateY(1px); }
