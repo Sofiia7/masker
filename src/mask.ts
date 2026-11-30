@@ -86,6 +86,22 @@ export class Vault {
     return e;
   }
 
+  /** The entity this value already belongs to, if any. */
+  find(type: EntityType, value: string): Entity | undefined {
+    const key = normalize(type, value);
+    for (const e of this.entities.values()) if (this.sameEntity(e, type, key)) return e;
+    return undefined;
+  }
+
+  /** Adds another spelling to an existing entity, e.g. a last name from the next form field. */
+  link(label: string, value: string, source: FindingSource): Entity | undefined {
+    const e = this.entities.get(label);
+    if (!e) return undefined;
+    if (!e.values.includes(value)) e.values.push(value);
+    e.sources.add(source);
+    return e;
+  }
+
   private sameEntity(e: Entity, type: EntityType, key: string): boolean {
     const dateLike = (t: EntityType) => t === 'DATE' || t === 'BIRTH_DATE';
     if (e.type !== type && !(dateLike(e.type) && dateLike(type))) return false;
@@ -179,10 +195,33 @@ export function expandFindings(text: string, findings: Finding[]): Finding[] {
 }
 
 /** Builds spans with labels from findings. */
+/**
+ * What may stand between a first and a last name of the same person:
+ * spaces, a comma, or a form label ("First name JOHN Last name DOE", "M.I.").
+ */
+const NAME_GAP = /^[\s,]*(?:(?:first|middle|last|given|family|sur)[ \t]*name|surname|initial|m\.?[ \t]?i\.?|имя|фамилия|отчество)?[\s:.,]*$/i;
+
+/** Builds spans with labels from findings. Name parts in neighbouring form fields share one label. */
 export function labelFindings(text: string, findings: Finding[], vault: Vault): Span[] {
   const expanded = expandFindings(text, findings);
+  let previous: { end: number; label: string; text: string } | undefined;
   return expanded.map((f) => {
-    const e = vault.assign(f.type, f.text, f.source, f.masked);
+    let e: Entity | undefined;
+    if (f.type === 'PERSON' && previous && f.start - previous.end <= 40 && !vault.find(f.type, f.text)) {
+      const gap = text.slice(previous.end, f.start);
+      const words = (s: string) => s.trim().split(/\s+/).length;
+      // Parts of one name are short ("JOHN" + "DOE"); two full names in a list are two people.
+      const parts = words(previous.text) + words(f.text) <= 3 && Math.min(words(previous.text), words(f.text)) === 1;
+      const commaOk = !gap.includes(',') || words(previous.text) + words(f.text) === 2;
+      if (parts && commaOk && NAME_GAP.test(gap)) {
+        e = vault.link(previous.label, f.text, f.source);
+        // The full name too, so the answer says "Jane Doe" rather than only one part.
+        const full = `${previous.text} ${f.text}`;
+        if (e && !e.values.includes(full)) e.values.push(full);
+      }
+    }
+    e ??= vault.assign(f.type, f.text, f.source, f.masked);
+    previous = f.type === 'PERSON' ? { end: f.end, label: e.label, text: f.text } : undefined;
     return { start: f.start, end: f.end, text: f.text, label: e.label };
   });
 }

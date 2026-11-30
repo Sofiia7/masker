@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectWithRules } from '../src/detect/rules';
 import { ageFrom, findLeaks, labelFindings, maskFreeText, maskedText, Vault } from '../src/mask';
+import type { Finding } from '../src/detect/types';
 import { DOCTOR_LETTER } from '../src/samples/letters';
 
 function maskAll(text: string) {
@@ -56,6 +57,28 @@ describe('masking', () => {
     expect(maskFreeText('Should jane doe worry? Her SSN is 123-45-6789.', detectWithRules('Should jane doe worry? Her SSN is 123-45-6789.'), vault)).toBe(
       'Should [PERSON_1] worry? Her SSN is [SSN_1].',
     );
+  });
+});
+
+describe('name parts in separate form fields', () => {
+  it('gives the first and last name one label', () => {
+    // Fictional tax form layout: the model returns the two parts separately.
+    const text = 'Dependents\n(1) First name\nJOHN\nLast name\nDOE\n(3) Relationship\nSon';
+    const f = (word: string): Finding => {
+      const start = text.indexOf(word);
+      return { start, end: start + word.length, text: word, type: 'PERSON', source: 'device', masked: true };
+    };
+    const vault = new Vault();
+    const spans = labelFindings(text, [f('JOHN'), f('DOE')], vault);
+    expect(maskedText(text, spans, vault)).toBe('Dependents\n(1) First name\n[PERSON_1]\nLast name\n[PERSON_1]\n(3) Relationship\nSon');
+    expect(vault.restore('[PERSON_1] is a dependent')).toBe('JOHN DOE is a dependent');
+  });
+
+  it('keeps two different people apart', () => {
+    const text = 'Dear Ms. Jane Doe and Mr. Tom Lee,';
+    const vault = new Vault();
+    const masked = maskedText(text, labelFindings(text, detectWithRules(text), vault), vault);
+    expect(masked).toBe('Dear Ms. [PERSON_1] and Mr. [PERSON_2],');
   });
 });
 

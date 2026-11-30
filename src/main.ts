@@ -29,6 +29,7 @@ const ui = {
   busyThumb: $<HTMLImageElement>('busy-thumb'),
   busyTitle: $('busy-title'),
   busySub: $('busy-sub'),
+  busyText: $('busy-text'),
   dropZone: $('drop-zone'),
   fileInput: $<HTMLInputElement>('file-input'),
   chooseFile: $<HTMLButtonElement>('choose-file'),
@@ -635,6 +636,8 @@ function showBusy(title: string, thumb?: string): () => void {
     clearInterval(timer);
     ui.dropZone.classList.remove('working');
     ui.busy.hidden = true;
+    ui.busyText.hidden = true;
+    ui.busyText.textContent = '';
     if (thumb) URL.revokeObjectURL(thumb);
     ui.busyThumb.removeAttribute('src');
   };
@@ -649,7 +652,14 @@ async function useFile(file: File | undefined): Promise<void> {
     isImage ? 'Gemini Nano is reading your photo on this computer' : `Reading ${file.name} on this computer`,
     isImage ? URL.createObjectURL(file) : undefined,
   );
-  const readImage = canReadPhotos ? (jpeg: Blob) => readImageOnDevice(getModels().reader, jpeg) : undefined;
+  const readImage = canReadPhotos
+    ? (jpeg: Blob) =>
+        readImageOnDevice(getModels().reader, jpeg, (soFar) => {
+          ui.busyText.hidden = false;
+          ui.busyText.textContent = soFar.slice(-900);
+          ui.busyText.scrollTop = ui.busyText.scrollHeight;
+        })
+    : undefined;
   try {
     const text = await readFileText(file, readImage);
     done();
