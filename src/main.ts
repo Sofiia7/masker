@@ -22,6 +22,8 @@ const ui = {
   deviceText: $('device-text'),
   deviceButton: $<HTMLButtonElement>('device-button'),
   deviceProgress: $<HTMLProgressElement>('device-progress'),
+  deviceTip: $('device-tip'),
+  rotator: $('rotator'),
   inputSection: $('step-input'),
   dropZone: $('drop-zone'),
   fileInput: $<HTMLInputElement>('file-input'),
@@ -110,29 +112,34 @@ async function refreshDevice(): Promise<void> {
   const { deviceDot, deviceText, deviceButton, deviceProgress } = ui;
   deviceButton.hidden = true;
   deviceProgress.hidden = true;
+  const PATTERN_MODE =
+    'Without it, Masker works in pattern mode: built-in patterns hide numbers, dates, addresses and titled names instantly, and you select anything else. Nothing goes to the cloud until you confirm.';
   switch (state.device) {
     case 'available':
       deviceDot.className = 'dot ok';
       deviceText.textContent = 'On-device AI: on';
-      deviceText.title = 'Gemini Nano runs inside Chrome on this computer.';
+      ui.deviceTip.textContent =
+        'Gemini Nano runs inside Chrome on this computer. Chrome says no data is sent to Google or anyone else when it is used. ' +
+        'Your raw document only ever goes to this local model; the cloud gets the masked version, and only when you ask.';
       break;
     case 'downloadable':
       deviceDot.className = 'dot warn';
       deviceText.textContent = 'On-device AI: off';
-      deviceText.title = 'Chrome can download Gemini Nano once, then it runs on this computer.';
+      ui.deviceTip.textContent = `Chrome can download Gemini Nano once; after that it runs on this computer. ${PATTERN_MODE}`;
       deviceButton.hidden = false;
       break;
     case 'downloading':
       deviceDot.className = 'dot warn';
       deviceText.textContent = 'On-device AI: downloading…';
+      ui.deviceTip.textContent = `Chrome is downloading Gemini Nano. ${PATTERN_MODE}`;
       deviceButton.hidden = false;
       deviceButton.textContent = 'Show progress';
       break;
     default:
       deviceDot.className = 'dot off';
-      deviceText.textContent = 'On-device AI: not in this browser';
-      deviceText.title =
-        'Gemini Nano needs desktop Chrome with 22 GB of free disk space and 16 GB of RAM or a GPU with more than 4 GB of memory.';
+      deviceText.textContent = 'Pattern mode';
+      ui.deviceTip.textContent =
+        `On-device AI (Gemini Nano) needs desktop Chrome with 22 GB of free disk space and 16 GB of RAM or a GPU with more than 4 GB. ${PATTERN_MODE}`;
   }
   updateCloudGate();
 }
@@ -189,7 +196,7 @@ async function runMask(text: string): Promise<void> {
   if (state.busy) return;
   state.text = text.replace(/\r\n/g, '\n');
   if (!state.text.trim()) {
-    setStatus(ui.maskStatus, 'Paste a letter or drop a file first.', true);
+    setStatus(ui.maskStatus, 'Paste a document or drop a file first.', true);
     return;
   }
   state.busy = true;
@@ -219,12 +226,12 @@ async function runMask(text: string): Promise<void> {
   const supportedLanguage = cyrillic / letters < 0.2;
   if (!supportedLanguage) {
     addWarning(
-      "This letter isn't in English. Gemini Nano in Chrome reads English, Spanish, German, French and Japanese, " +
+      "This document isn't in English. Gemini Nano in Chrome reads English, Spanish, German, French and Japanese, " +
         'so Masker used patterns only (names with a patronymic, tax and account numbers, phones, addresses, dates). Please check the rest yourself.',
     );
   } else if (state.device === 'available' && firebaseReady) {
     const started = Date.now();
-    const tick = () => setStatus(ui.reviewStatus, `Gemini Nano is reading your letter on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
+    const tick = () => setStatus(ui.reviewStatus, `Gemini Nano is reading your document on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
     tick();
     const timer = setInterval(tick, 1000);
     try {
@@ -237,7 +244,7 @@ async function runMask(text: string): Promise<void> {
       if (findings.length === 0 && rules.length > 0) {
         addWarning('Gemini Nano found nothing extra. Please check names and places yourself.');
       }
-      if (!complete) addWarning('Part of a long letter could not be checked by Gemini Nano. Please check it yourself.');
+      if (!complete) addWarning('Part of a long document could not be checked by Gemini Nano. Please check it yourself.');
     } catch (e) {
       addWarning(`Gemini Nano could not run here (${friendlyError(e)}). Please check names and places yourself.`);
     } finally {
@@ -246,8 +253,8 @@ async function runMask(text: string): Promise<void> {
     }
   } else {
     addWarning(
-      'This browser has no on-device AI, so only numbers, dates, addresses and names after "Ms." or "Dr." were found. ' +
-        'Select any other name or place on the left and hide it.',
+      'Pattern mode: numbers, dates, addresses and names after "Ms." or "Dr." were hidden instantly. ' +
+        'Select any other name or place on the left to hide it too.',
     );
   }
 
@@ -428,9 +435,13 @@ function hideSpan(start: number, end: number, type: EntityType, source: FindingS
 
 ui.copyButton.addEventListener('click', async () => {
   const masked = maskedText(state.text, state.spans, state.vault);
+  const forChatbot =
+    'Personal details in this document were replaced with labels like [PERSON_1]. ' +
+    'When you mention them, keep the labels exactly as written, with the square brackets.\n\n' +
+    masked;
   try {
-    await navigator.clipboard.writeText(masked);
-    setStatus(ui.copyStatus, "Copied. Paste the chatbot's answer back at the bottom to get your details back.");
+    await navigator.clipboard.writeText(forChatbot);
+    setStatus(ui.copyStatus, 'Copied. Paste it into ChatGPT or Claude, then paste the answer below to get your details back.');
   } catch {
     setStatus(ui.copyStatus, 'Could not copy. Select the text on the right and copy it by hand.', true);
   }
@@ -636,5 +647,20 @@ $('sample-bank').addEventListener('click', () => {
 window.addEventListener('beforeunload', (ev) => {
   if (!import.meta.env.DEV && state.vault.size > 0) ev.preventDefault();
 });
+
+// The headline word changes, so people see it is not only about medical letters.
+const ROTATING = ['diagnosis', 'bank statement', 'lease', 'tax notice', 'legal letter'];
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  let i = 0;
+  setInterval(() => {
+    if (ui.inputSection.hidden) return;
+    ui.rotator.classList.add('out');
+    setTimeout(() => {
+      i = (i + 1) % ROTATING.length;
+      ui.rotator.textContent = ROTATING[i];
+      ui.rotator.classList.remove('out');
+    }, 300);
+  }, 3000);
+}
 
 void refreshDevice();

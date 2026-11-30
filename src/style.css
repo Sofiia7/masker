@@ -242,3 +242,44 @@ details.why p { margin-top: 0.5rem; color: var(--muted); font-size: 0.88rem; max
 
 footer { text-align: center; color: var(--faint); font-size: 0.82rem; padding: 2rem 1rem 2.5rem; }
 [hidden] { display: none !important; }
+
+/* Header extras */
+.top-right { display: flex; align-items: center; gap: 0.6rem; }
+.gh { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--text-2); text-decoration: none; font-size: 0.85rem; padding: 0.4rem 0.75rem; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); }
+.gh:hover { color: var(--text); border-color: var(--line-strong); }
+.device { position: relative; }
+.tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 300px;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: #1d2029;
+  border: 1px solid var(--line-strong);
+  color: var(--text-2);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity 0.15s, transform 0.15s;
+  z-index: 20;
+}
+.device:hover .tip, .device:focus-within .tip { opacity: 1; transform: none; }
+
+/* Hero extras */
+.eyebrow { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--local); }
+.rotator { display: inline-block; transition: opacity 0.3s, transform 0.3s; }
+.rotator.out { opacity: 0; transform: translateY(-0.2em); }
+.demo { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.8rem; align-items: stretch; margin-top: 0.4rem; }
+@media (max-width: 760px) { .demo { grid-template-columns: 1fr; } .demo-arrow { transform: rotate(90deg); justify-self: center; } }
+.demo-col { padding: 0.85rem 0.95rem; border-radius: var(--radius-sm); background: var(--panel); border: 1px solid var(--line); display: grid; gap: 0.45rem; align-content: start; }
+.demo-title { display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
+.demo-text { font-size: 0.88rem; line-height: 1.75; color: var(--text-2); }
+.demo-text mark { cursor: default; }
+.demo-arrow { align-self: center; color: var(--muted); font-size: 1.3rem; }
+.clue-line { color: var(--muted); font-size: 0.92rem; }
+.clue-line q { color: var(--warn); }
+footer a { color: var(--text-2); }

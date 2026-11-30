@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#0b0c11" />
-    <title>Masker - ask AI about a private letter without saying who you are</title>
-    <meta name="description" content="Masker hides names, numbers and addresses on your own computer with Gemini Nano, sends only the hidden version to the cloud, and puts the real details back into the answer." />
+    <title>Masker - private AI for sensitive documents</title>
+    <meta name="description" content="Masker wipes your name, SSN and address on your own computer with Gemini Nano before any chatbot reads your document, and puts them back in the answer." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
@@ -15,20 +15,28 @@
         <img class="logo" src="/favicon.svg" alt="" width="32" height="32" />
         <span class="name">Masker</span>
       </div>
-      <div class="device" id="device" aria-live="polite">
-        <span class="dot" id="device-dot"></span>
-        <span id="device-text">Checking on-device AI…</span>
-        <button id="device-button" class="small" hidden>Turn on</button>
-        <progress id="device-progress" max="1" value="0" hidden></progress>
+      <div class="top-right">
+        <div class="device" id="device" aria-live="polite" tabindex="0">
+          <span class="dot" id="device-dot"></span>
+          <span id="device-text">Checking on-device AI…</span>
+          <button id="device-button" class="small" hidden>Turn on</button>
+          <progress id="device-progress" max="1" value="0" hidden></progress>
+          <div class="tip" id="device-tip" role="tooltip">Checking whether Chrome can run Gemini Nano on this computer.</div>
+        </div>
+        <a class="gh" href="https://github.com/Sofiia7/masker" target="_blank" rel="noopener noreferrer" title="Read the code on GitHub">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span>Code</span>
+        </a>
       </div>
     </header>
 
     <main>
       <section id="step-input" class="hero">
-        <h1>Your diagnosis.<br /><span class="soft">Their training data.</span></h1>
+        <p class="eyebrow">Private AI for sensitive documents</p>
+        <h1>Your <span class="rotator" id="rotator">diagnosis</span>.<br /><span class="soft">Their training data.</span></h1>
         <p class="lead">
           Masker wipes your name, SSN and address <strong class="local-text">on your computer</strong> before ChatGPT,
-          Gemini or Claude reads your letter. And puts them back in the answer.
+          Gemini or Claude reads your document. And puts them back in the answer.
         </p>
 
         <div class="drop" id="drop-zone">
@@ -41,29 +49,42 @@
             <button id="choose-file" class="ghost">Choose file</button>
             <input id="file-input" type="file" accept=".pdf,.txt,.md,.eml,application/pdf,text/plain" hidden />
           </div>
-          <textarea id="input" rows="7" spellcheck="false" placeholder="Paste a letter from your doctor, bank, landlord or lawyer…"></textarea>
+          <textarea id="input" rows="7" spellcheck="false" placeholder="Paste a document from your doctor, bank, landlord or lawyer…"></textarea>
           <div class="row">
             <button id="mask-button" class="primary">Hide my details</button>
             <span class="status" id="mask-status" aria-live="polite"></span>
             <span class="spacer"></span>
-            <span class="muted">No letter at hand?</span>
+            <span class="muted">Nothing at hand?</span>
             <button id="sample-doctor" class="link">Try a doctor's letter</button>
             <button id="sample-bank" class="link">Try a bank letter</button>
           </div>
         </div>
+
+        <div class="demo" aria-label="Example of what Masker does">
+          <div class="demo-col">
+            <div class="demo-title">Your document <span class="tag local">stays here</span></div>
+            <div class="demo-text">Dear Ms. <mark>Dana Whitfield</mark>,<br />DOB: <mark>03/12/1985</mark> · MRN: <mark>00483921</mark><br />Your MRI at <mark>Lakeview Neurology</mark> shows two small lesions…</div>
+          </div>
+          <div class="demo-arrow" aria-hidden="true">→</div>
+          <div class="demo-col">
+            <div class="demo-title">What AI sees <span class="tag cloud">only this leaves</span></div>
+            <div class="demo-text">Dear Ms. <span class="label">[PERSON_1]</span>,<br />DOB: <span class="label">[BIRTH_DATE_1]</span> (age 41) · MRN: <span class="label">[ID_1]</span><br />Your MRI at <span class="label">[ORG_1]</span> shows two small lesions…</div>
+          </div>
+        </div>
+        <p class="clue-line">It also spots the clues others miss: <q>the only falconry instructor in Millbrook</q> gives you away without a name.</p>
       </section>
 
       <section id="step-review" hidden>
         <div class="summary-bar">
           <div class="summary" id="summary" aria-live="polite"></div>
-          <button id="start-over" class="ghost small">New letter</button>
+          <button id="start-over" class="ghost small">New document</button>
         </div>
         <div class="status working" id="review-status" aria-live="polite"></div>
         <div id="warnings"></div>
         <div class="columns">
           <div class="panel">
             <div class="panel-head">
-              <span class="panel-title">Your letter</span>
+              <span class="panel-title">Your document</span>
               <span class="tag local">stays here</span>
             </div>
             <div class="doc" id="doc-view" tabindex="0"></div>
@@ -73,48 +94,50 @@
             <div class="panel-head">
               <span class="panel-title">What AI will see</span>
               <span class="tag cloud">only this leaves</span>
-              <span class="spacer"></span>
-              <button id="copy-button" class="ghost small">Copy</button>
             </div>
             <div class="doc masked" id="masked-view"></div>
-            <p class="hint" id="copy-status" aria-live="polite">Copy it into any chatbot if you like. Paste the answer back at the bottom.</p>
+            <div class="row">
+              <button id="copy-button" class="ghost small">Copy for ChatGPT / Claude</button>
+              <span class="hint" id="copy-status" aria-live="polite"></span>
+            </div>
           </div>
         </div>
       </section>
 
       <section id="step-cloud" class="card" hidden>
-        <h2>Ask AI about it</h2>
+        <h2>Ask AI here</h2>
         <label class="confirm" id="confirm-row" hidden>
           <input type="checkbox" id="confirm-check" />
           I checked "What AI will see". Nothing about me is left.
         </label>
         <form id="ask-form" class="ask">
-          <input id="question" type="text" autocomplete="off" placeholder="For example: What does this letter mean for me?" />
+          <input id="question" type="text" autocomplete="off" placeholder="For example: What does this mean for me?" />
           <button id="ask-button" class="primary" type="submit">Ask AI</button>
         </form>
         <div class="status" id="ask-status" aria-live="polite"></div>
         <div id="answers"></div>
         <div class="row small-row">
-          <button id="risk-button" class="link">Check for other clues that could identify me</button>
+          <button id="risk-button" class="link">Find other clues that could identify me</button>
           <span class="status" id="risk-status" aria-live="polite"></span>
         </div>
         <ul class="risks" id="risks"></ul>
         <details class="why">
           <summary>Who sees what?</summary>
           <p id="cloud-notice">
-            Your letter is read by Gemini Nano inside Chrome, on this computer. Questions and the clue check go to Google Gemini
+            Your document is read by Gemini Nano inside Chrome, on this computer. Questions and the clue check go to Google Gemini
             through Firebase, and only the right-hand version is sent. It uses Google's free tier, where Google may keep and
             read what it receives, which is why your name, numbers and address never get there.
           </p>
         </details>
       </section>
 
-      <details class="card fold" id="step-restore" hidden>
-        <summary>Used another chatbot? Paste its answer to get your details back</summary>
-        <textarea id="restore-input" rows="5" spellcheck="false" placeholder="Paste the chatbot's answer…"></textarea>
-        <div class="row"><button id="restore-button" class="ghost">Put my details back</button></div>
+      <section class="card" id="step-restore" hidden>
+        <h2>Got an answer from ChatGPT or Claude?</h2>
+        <p class="hint">Paste it here. Masker puts your real details back, on this computer.</p>
+        <textarea id="restore-input" rows="4" spellcheck="false" placeholder="Paste the chatbot's answer…"></textarea>
+        <div class="row"><button id="restore-button" class="ghost">Restore my details</button></div>
         <div class="doc restored" id="restore-output" hidden></div>
-      </details>
+      </section>
 
       <details class="card fold netlog">
         <summary>What left this computer <span class="count" id="net-count">0 requests</span></summary>
@@ -132,7 +155,8 @@
     </div>
 
     <footer>
-      Open source, Apache-2.0 · No analytics, no accounts, nothing stored · Not medical, legal or financial advice
+      <a href="https://github.com/Sofiia7/masker" target="_blank" rel="noopener noreferrer">Open source on GitHub, Apache-2.0</a>
+      · No analytics, no accounts, nothing stored · Not medical, legal or financial advice
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

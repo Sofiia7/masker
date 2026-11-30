@@ -1,8 +1,17 @@
 # Masker
 
-**Your diagnosis. Their training data.** Masker wipes your name, SSN and address on your computer before ChatGPT, Gemini or Claude reads your letter, and puts them back in the answer.
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![Built with Firebase AI Logic](https://img.shields.io/badge/built%20with-Firebase%20AI%20Logic-ffca28)](https://firebase.google.com/docs/ai-logic)
+[![Gemini Nano on device](https://img.shields.io/badge/Gemini%20Nano-on%20device-34a853)](https://developer.chrome.com/docs/ai/prompt-api)
+[![Zero analytics](https://img.shields.io/badge/analytics-none-lightgrey)](#privacy-and-security)
 
-You got a letter from your doctor, your bank or your landlord and want a chatbot to explain it. The letter has your name, date of birth, card number, address and medical record number in it. Masker hides those details **on your own computer** with Gemini Nano running inside Chrome, sends only the masked text to the cloud, and puts the real details back into the answer, again on your computer.
+**[▶ Try the live demo](https://masker-d7943.web.app)** · Demo video: _link added at submission_
+
+**Your diagnosis. Their training data.** Masker wipes your name, SSN and address on your computer before ChatGPT, Gemini or Claude reads your document, and puts them back in the answer.
+
+You got a letter from your doctor, your bank or your landlord and want a chatbot to explain it. The letter has your name, date of birth, card number, address and medical record number in it. Masker hides those details **on your own computer** with Gemini Nano running inside Chrome, sends only the masked text to the cloud, and puts the real details back into the answer, again on your computer. It also finds the clues other anonymizers miss: a rare job, a small town, a relative's first name.
+
+Ask Gemini right on the page, or copy the masked text into ChatGPT or Claude and paste the answer back: your details return either way.
 
 ```
 Your letter (stays here)                 What the cloud sees
@@ -13,6 +22,26 @@ MRN: 00483921                            MRN: [ID_1]
 ```
 
 Built for Google **#BuildHybridAI 2026** with **Firebase AI Logic** hybrid inference, for the Web (Chrome) platform.
+
+## Why it cannot leak by design
+
+```mermaid
+flowchart LR
+  subgraph Browser["Your browser tab (nothing here is uploaded)"]
+    D["Document: PDF or text<br/>read with pdf.js"] --> P["Patterns<br/>SSN, cards, IDs, dates"]
+    D --> N["Gemini Nano<br/>ONLY_ON_DEVICE"]
+    P --> M["Masked text<br/>[PERSON_1], [ID_1]"]
+    N --> M
+    M --> G{{"fetch() leak guard<br/>blocks any hidden value"}}
+    V[("Label table<br/>memory only")] -.-> R["Real details put back"]
+  end
+  G -->|"masked text only"| C["Gemini in the cloud<br/>ONLY_IN_CLOUD clue check<br/>PREFER_IN_CLOUD answers"]
+  C -->|"answer with labels"| R
+```
+
+1. **The raw document only meets `ONLY_ON_DEVICE`.** `PREFER_ON_DEVICE` would quietly fall back to the cloud when Gemini Nano is missing. Masker never uses it for raw text; in the SDK, `ONLY_ON_DEVICE` throws instead of falling back.
+2. **`window.fetch` is wrapped before Firebase loads.** Every outgoing request body is checked against every hidden value (also without spaces or dashes, and JSON-escaped). A match stops the request before it leaves the page, and the on-screen log shows it.
+3. **The label table never leaves the tab.** It is not sent, not stored, and gone when the tab closes. Only this tab can turn `[PERSON_1]` back into a name.
 
 ## How it works: what runs where, and why
 
@@ -50,7 +79,7 @@ Code map: [`src/firebase.ts`](src/firebase.ts) (the three models and App Check),
 1. Drop a PDF or text file, paste a letter, or click **Try a doctor's letter** (fictional data). Files are read in the browser with pdf.js and never uploaded.
 2. See what is hidden: yellow = hidden; the underline color says who found it (pattern, Gemini Nano, you, clue check). Click a highlight to show or hide it; select any text to hide it yourself.
 3. Ask AI a question. The answer comes back with your real details, and a badge says where it was computed.
-4. Optional: **Check for other clues that could identify me**, then **Hide this** on a suggestion.
+4. Optional: **Find other clues that could identify me**, then **Hide this** on a suggestion. Or click **Copy for ChatGPT / Claude**, ask there, and paste the answer into **Got an answer from ChatGPT or Claude?** to get your details back.
 
 **On-device mode** needs desktop Chrome with Gemini Nano: Windows 10/11, macOS 13+, Linux or Chromebook Plus; 22 GB free disk space; a GPU with more than 4 GB of memory or 16 GB of RAM and 4 CPU cores. Masker shows a **Turn on on-device AI** button when Chrome can download the model. Without it, the page still works with patterns plus your own selection; the demo video shows the full on-device flow.
 
