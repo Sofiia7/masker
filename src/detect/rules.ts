@@ -225,6 +225,18 @@ const FORM_PATTERNS: PatternSpec[] = [
     group: 1,
     accept: (v) => !/^(last|first|middle|name|surname|initial|given|family|and)\b/i.test(v),
   },
+  {
+    // A photo of a form is often read row by row: a line of field labels, then a line of values.
+    // "Your first name and initial   Last name   Your social security number" / "Jane   DOE"
+    re: new RegExp(
+      String.raw`(?<=\b(?:[Ff]irst|[Ll]ast|[Mm]iddle|FIRST|LAST|MIDDLE)[ \t]+(?:[Nn]ame|NAME)[^\n]*\n[ \t]*)([A-Z][A-Za-z'’-]+(?:[ \t]+[A-Z][A-Za-z'’-]+){0,2})(?=[ \t]*(?:\r?\n|$))`,
+      'g',
+    ),
+    type: 'PERSON',
+    group: 1,
+    accept: (v) =>
+      !/\b(name|names|last|first|middle|initial|spouse|your|social|security|number|home|address|city|state|zip|return|street|apt|foreign|country|dependents?)\b/i.test(v),
+  },
 ];
 
 PATTERNS.push(...FORM_PATTERNS, ...RU_PATTERNS, ...GENERIC_PATTERNS);

@@ -80,9 +80,17 @@ export function parseDetectResponse(json: string, chunk: string, offset: number)
     const text = raw.trim().replace(/[.,;:]+$/, '');
     if (text.length < 2 || text.length > 120 || /^\[.*\]$/.test(text)) continue;
     if (FIELD_LABEL.test(text)) continue; // a form label, not data
-    const at = chunk.indexOf(text);
-    if (at === -1) continue;
-    out.push(makeFinding(offset + at, text, TYPE_MAP[kind] ?? 'DETAIL', 'device'));
+    // Must really be in the text, but the model may change case or spacing ("Jouline" for "JOULINE").
+    let at = chunk.indexOf(text);
+    let found = text;
+    if (at === -1) {
+      const loose = new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'i');
+      const m = loose.exec(chunk);
+      if (!m) continue;
+      at = m.index;
+      found = m[0];
+    }
+    out.push(makeFinding(offset + at, found, TYPE_MAP[kind] ?? 'DETAIL', 'device'));
   }
   return out;
 }

@@ -43,3 +43,14 @@ describe('risk parsing', () => {
     expect(r).toEqual([{ phrase: 'the only licensed falconry instructor in Millbrook', reason: 'Very rare job in a small town.' }]);
   });
 });
+
+describe('on-device findings with different case or spacing', () => {
+  it('still finds the item in the text', () => {
+    const chunk = 'Last name\nDOE   SMITH\nFirst name\nJANE';
+    const r = parseDetectResponse(JSON.stringify({ items: [{ text: 'Doe Smith', type: 'PERSON' }, { text: 'Jane', type: 'PERSON' }] }), chunk, 0);
+    expect(r.map((f) => f.text)).toEqual(['DOE   SMITH', 'JANE']);
+  });
+  it('drops form labels', () => {
+    expect(parseDetectResponse(JSON.stringify({ items: [{ text: 'Social security number', type: 'ID' }] }), 'Your Social security number 123', 0)).toEqual([]);
+  });
+});

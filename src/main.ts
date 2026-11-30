@@ -626,6 +626,7 @@ onNetwork((entry: NetEntry) => {
   );
   ui.netlog.prepend(li);
   const n = ui.netlog.querySelectorAll('li:not(.empty)').length;
+  ui.netCount.classList.remove('ok-count');
   ui.netCount.textContent = `${n} request${n === 1 ? '' : 's'}${entry.blocked ? ', 1 stopped' : ''}`;
 });
 

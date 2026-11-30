@@ -135,3 +135,17 @@ describe('forms with fields on separate lines (fictional data)', () => {
     expect(vault.restore('[PERSON_1]')).toBe('DOE SMITH JANE');
   });
 });
+
+describe('a form photo read row by row (fictional data)', () => {
+  it('hides names on the line under a row of name labels', () => {
+    const text =
+      'Your first name and initial Last name Your social security number\nJane DOE\n' +
+      "If a joint return, spouse's first name and initial Last name\nMARY ROE\n" +
+      'Home address (number and street)\n12 OAK ST';
+    const vault = new Vault();
+    const masked = maskedText(text, labelFindings(text, detectWithRules(text), vault), vault);
+    expect(masked).not.toMatch(/Jane|DOE|MARY|ROE/);
+    expect(masked).toContain('Your first name and initial Last name Your social security number\n[PERSON_1]');
+    expect(masked).toContain('Home address (number and street)\n[ADDRESS_1]');
+  });
+});
