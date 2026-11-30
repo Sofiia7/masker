@@ -59,7 +59,7 @@ export function searchValues(e: Entity): string[] {
     for (const v of e.values) {
       for (const token of v.split(/[\s,]+/)) {
         const clean = token.replace(/[.,'’]+$/g, '');
-        if (clean.length >= 3 && /^[A-Z]/.test(clean) && !TITLES.test(clean)) out.add(clean);
+        if (clean.length >= 3 && /^\p{Lu}/u.test(clean) && !TITLES.test(clean)) out.add(clean);
       }
     }
   }
@@ -162,14 +162,14 @@ export function expandFindings(text: string, findings: Finding[]): Finding[] {
     if (f.type === 'PERSON') {
       for (const token of f.text.split(/[\s,]+/)) {
         const clean = token.replace(/[.,'’]+$/g, '');
-        if (clean.length >= 3 && /^[A-Z]/.test(clean) && !TITLES.test(clean)) needles.add(clean);
+        if (clean.length >= 3 && /^\p{Lu}/u.test(clean) && !TITLES.test(clean)) needles.add(clean);
       }
     }
     for (const needle of needles) {
       const key = `${f.type}|${needle}`;
       if (seen.has(key) || needle.trim().length < 3) continue;
       seen.add(key);
-      const re = new RegExp(String.raw`(?<![\w])${escapeRegExp(needle)}(?![\w])`, 'g');
+      const re = new RegExp(String.raw`(?<![\p{L}\p{N}_])${escapeRegExp(needle)}(?![\p{L}\p{N}_])`, 'gu');
       for (const m of text.matchAll(re)) {
         extra.push({ ...f, start: m.index, end: m.index + needle.length, text: needle });
       }
@@ -240,7 +240,7 @@ export function maskFreeText(text: string, findings: Finding[], vault: Vault): s
   for (const e of vault.entities.values()) {
     for (const v of searchValues(e)) {
       if (v.trim().length < 3) continue;
-      const re = new RegExp(String.raw`(?<![\w])${escapeRegExp(v)}(?![\w])`, 'gi');
+      const re = new RegExp(String.raw`(?<![\p{L}\p{N}_])${escapeRegExp(v)}(?![\p{L}\p{N}_])`, 'giu');
       for (const m of text.matchAll(re)) {
         known.push({ start: m.index, end: m.index + m[0].length, text: m[0], type: e.type, source: 'rule', masked: e.masked });
       }

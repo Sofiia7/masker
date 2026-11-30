@@ -213,8 +213,16 @@ async function runMask(text: string): Promise<void> {
   ui.inputSection.hidden = true;
   setStatus(ui.maskStatus, '');
 
-  // 2. Gemini Nano on this computer, if Chrome has it.
-  if (state.device === 'available' && firebaseReady) {
+  // 2. Gemini Nano on this computer, if Chrome has it and the letter is in a language it reads.
+  const letters = state.text.match(/\p{L}/gu)?.length ?? 1;
+  const cyrillic = state.text.match(/\p{Script=Cyrillic}/gu)?.length ?? 0;
+  const supportedLanguage = cyrillic / letters < 0.2;
+  if (!supportedLanguage) {
+    addWarning(
+      "This letter isn't in English. Gemini Nano in Chrome reads English, Spanish, German, French and Japanese, " +
+        'so Masker used patterns only (names with a patronymic, tax and account numbers, phones, addresses, dates). Please check the rest yourself.',
+    );
+  } else if (state.device === 'available' && firebaseReady) {
     const started = Date.now();
     const tick = () => setStatus(ui.reviewStatus, `Gemini Nano is reading your letter on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
     tick();
@@ -315,8 +323,11 @@ function render(): void {
     bySource.manual && `${bySource.manual} by you`,
     bySource['cloud-hint'] && `${bySource['cloud-hint']} after the clue check`,
   ].filter(Boolean);
+  ui.summary.classList.toggle('empty', hidden.length === 0);
   ui.summary.replaceChildren(
-    el('span', `✓ ${hidden.length} detail${hidden.length === 1 ? '' : 's'} hidden on this computer`),
+    hidden.length
+      ? el('span', `✓ ${hidden.length} detail${hidden.length === 1 ? '' : 's'} hidden on this computer`)
+      : el('span', 'Nothing hidden yet: select names, numbers or addresses on the left to hide them'),
     el('span', counts.length ? `(${counts.join(', ')})` : '', 'counts'),
   );
 }

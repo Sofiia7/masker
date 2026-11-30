@@ -154,7 +154,64 @@ const PATTERNS: PatternSpec[] = [
   { re: new RegExp(String.raw`\b(${FULL_NAME}),?[ \t]+(?:MD|M\.D\.|DO|RN|NP|PA-C|PhD|DDS|DMD|Esq)\b`, 'g'), type: 'PERSON', group: 1 },
 ];
 
-const BIRTH_CONTEXT = /(?:\bDOB|\bD\.O\.B\.|date of birth|birth ?date|\bborn(?:[ \t]+on)?)[ \t]*[:-]?[ \t]*$/i;
+// Russian documents: names with a patronymic, INN, SNILS, passport, phones, addresses, dd.mm.yyyy dates.
+const CYR_UP = 'А-ЯЁ';
+const CYR_LO = 'а-яё';
+const NOT_CYR_BEFORE = `(?<![${CYR_UP}${CYR_LO}])`;
+const NOT_CYR_AFTER = `(?![${CYR_UP}${CYR_LO}])`;
+const RU_PATTERNS: PatternSpec[] = [
+  {
+    // Величковская София Максимовна / Иванов Иван Иванович
+    re: new RegExp(
+      `${NOT_CYR_BEFORE}[${CYR_UP}][${CYR_LO}]+(?:-[${CYR_UP}][${CYR_LO}]+)?[ \\t]+[${CYR_UP}][${CYR_LO}]+[ \\t]+[${CYR_UP}][${CYR_LO}]+(?:вич|вна|ична|инична|ьич|ич|оглы|кызы)${NOT_CYR_AFTER}`,
+      'g',
+    ),
+    type: 'PERSON',
+  },
+  {
+    // ИВАНОВА МАРИЯ ПЕТРОВНА
+    re: new RegExp(
+      `${NOT_CYR_BEFORE}[${CYR_UP}]{2,}(?:-[${CYR_UP}]{2,})?[ \\t]+[${CYR_UP}]{2,}[ \\t]+[${CYR_UP}]{2,}(?:ВИЧ|ВНА|ИЧНА|ИНИЧНА|ЬИЧ|ИЧ|ОГЛЫ|КЫЗЫ)${NOT_CYR_AFTER}`,
+      'g',
+    ),
+    type: 'PERSON',
+  },
+  // Иванова М. П.
+  { re: new RegExp(`${NOT_CYR_BEFORE}[${CYR_UP}][${CYR_LO}]{2,}[ \\t]+[${CYR_UP}]\\.[ \\t]?[${CYR_UP}]\\.`, 'g'), type: 'PERSON' },
+  {
+    re: new RegExp(`(?:ФИО|Ф\\.И\\.О\\.|Плательщик|Получатель|Пациент|Заявитель|Клиент)[ \\t]*:[ \\t]*([${CYR_UP}][${CYR_LO}]+(?:[ \\t]+[${CYR_UP}][${CYR_LO}]+){1,2})`, 'g'),
+    type: 'PERSON',
+    group: 1,
+  },
+  { re: /(?<!\d)\d{3}-\d{3}-\d{3}[ -]\d{2}(?!\d)/g, type: 'ID' }, // SNILS
+  { re: /(?<!\d)\d{2}[ \t]\d{2}[ \t]\d{6}(?!\d)/g, type: 'ID' }, // passport series and number
+  { re: /(?<![\d+])(?:\+7|8)[ \t(-]*\d{3}[ \t)-]*\d{3}[ \t-]*\d{2}[ \t-]*\d{2}(?!\d)/g, type: 'PHONE' },
+  {
+    re: new RegExp(
+      `(?:\\d{6},[ \\t]*)?(?:(?:г|ул|пр-т|просп|пер|наб|ш|бул|д|дом|кв|корп|стр|обл|р-н|пос|с)\\.[ \\t]?[^,\\n]{1,40},?[ \\t]*){2,}`,
+      'g',
+    ),
+    type: 'ADDRESS',
+  },
+  { re: /(?<!\d)(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.(?:19|20)\d{2}(?!\d)/g, type: 'DATE' },
+];
+
+/**
+ * Catch-alls that work in any language. They come last, so a more specific pattern wins a tie.
+ * Long numbers (accounts, tax numbers) and codes with many digits ("P001-0325755372-117485559").
+ */
+const GENERIC_PATTERNS: PatternSpec[] = [
+  { re: /(?<![\d.,-])\d{10,25}(?![\d.,-])/g, type: 'ID' },
+  {
+    re: /(?<![\w-])[A-Z0-9]+(?:-[A-Z0-9]+){1,5}(?![\w-])/g,
+    type: 'ID',
+    accept: (v) => (v.match(/\d/g)?.length ?? 0) >= 8 && !/^\d{4}-\d{2}-\d{2}$/.test(v),
+  },
+];
+
+PATTERNS.push(...RU_PATTERNS, ...GENERIC_PATTERNS);
+
+const BIRTH_CONTEXT = /(?:\bDOB|\bD\.O\.B\.|date of birth|birth ?date|\bborn(?:[ \t]+on)?|дата рождения|д\.\s?р\.|родил(?:ся|ась))[ \t]*[:-]?[ \t]*$/i;
 
 /** Keeps the longest of overlapping findings; earlier start wins ties. */
 export function resolveOverlaps(findings: Finding[]): Finding[] {
