@@ -1,6 +1,6 @@
 # Masker
 
-**Ask AI about a private document without telling it who you are.**
+**Your diagnosis. Their training data.** Masker wipes your name, SSN and address on your computer before ChatGPT, Gemini or Claude reads your letter, and puts them back in the answer.
 
 You got a letter from your doctor, your bank or your landlord and want a chatbot to explain it. The letter has your name, date of birth, card number, address and medical record number in it. Masker hides those details **on your own computer** with Gemini Nano running inside Chrome, sends only the masked text to the cloud, and puts the real details back into the answer, again on your computer.
 
