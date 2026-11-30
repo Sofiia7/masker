@@ -47,10 +47,10 @@ Code map: [`src/firebase.ts`](src/firebase.ts) (the three models and App Check),
 
 **Website:** https://masker-d7943.web.app
 
-1. Click **Try a sample doctor's letter** (fictional data).
-2. Highlights show what is hidden: yellow = hidden, underline color = who found it (pattern, Gemini Nano, you, cloud tip). Click a highlight to show or hide it; select any text to hide it yourself.
-3. Click **Check what could still identify me**, then **Hide this** on a suggestion.
-4. Ask a question. The answer comes back with the real names, and a badge says where it was computed.
+1. Drop a PDF or text file, paste a letter, or click **Try a doctor's letter** (fictional data). Files are read in the browser with pdf.js and never uploaded.
+2. See what is hidden: yellow = hidden; the underline color says who found it (pattern, Gemini Nano, you, clue check). Click a highlight to show or hide it; select any text to hide it yourself.
+3. Ask AI a question. The answer comes back with your real details, and a badge says where it was computed.
+4. Optional: **Check for other clues that could identify me**, then **Hide this** on a suggestion.
 
 **On-device mode** needs desktop Chrome with Gemini Nano: Windows 10/11, macOS 13+, Linux or Chromebook Plus; 22 GB free disk space; a GPU with more than 4 GB of memory or 16 GB of RAM and 4 CPU cores. Masker shows a **Turn on on-device AI** button when Chrome can download the model. Without it, the page still works with patterns plus your own selection; the demo video shows the full on-device flow.
 

@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import './style.css';
 import { installNetworkGuard, LeakBlockedError, onNetwork, setHiddenValuesSource, type NetEntry } from './netlog';
 import { detectWithRules, resolveOverlaps } from './detect/rules';
@@ -9,6 +10,7 @@ import { deviceStatus, firebaseReady, getModels, type DeviceStatus } from './fir
 import { checkRisks, type Risk } from './cloud/risk';
 import { ask, type Turn } from './cloud/ask';
 import { DOCTOR_LETTER, BANK_LETTER } from './samples/letters';
+import { FileReadError, readFileText } from './extract';
 
 // The guard goes in first, before Firebase can make any request.
 installNetworkGuard();
@@ -20,6 +22,13 @@ const ui = {
   deviceText: $('device-text'),
   deviceButton: $<HTMLButtonElement>('device-button'),
   deviceProgress: $<HTMLProgressElement>('device-progress'),
+  inputSection: $('step-input'),
+  dropZone: $('drop-zone'),
+  fileInput: $<HTMLInputElement>('file-input'),
+  chooseFile: $<HTMLButtonElement>('choose-file'),
+  startOver: $<HTMLButtonElement>('start-over'),
+  reviewStatus: $('review-status'),
+  netCount: $('net-count'),
   input: $<HTMLTextAreaElement>('input'),
   maskButton: $<HTMLButtonElement>('mask-button'),
   maskStatus: $('mask-status'),
@@ -104,22 +113,24 @@ async function refreshDevice(): Promise<void> {
   switch (state.device) {
     case 'available':
       deviceDot.className = 'dot ok';
-      deviceText.textContent = 'On-device AI ready: Gemini Nano runs on this computer';
+      deviceText.textContent = 'On-device AI: on';
+      deviceText.title = 'Gemini Nano runs inside Chrome on this computer.';
       break;
     case 'downloadable':
       deviceDot.className = 'dot warn';
-      deviceText.textContent = 'On-device AI can be turned on (one-time download by Chrome)';
+      deviceText.textContent = 'On-device AI: off';
+      deviceText.title = 'Chrome can download Gemini Nano once, then it runs on this computer.';
       deviceButton.hidden = false;
       break;
     case 'downloading':
       deviceDot.className = 'dot warn';
-      deviceText.textContent = 'Chrome is downloading Gemini Nano…';
+      deviceText.textContent = 'On-device AI: downloading…';
       deviceButton.hidden = false;
       deviceButton.textContent = 'Show progress';
       break;
     default:
       deviceDot.className = 'dot off';
-      deviceText.textContent = 'On-device AI is not available in this browser: patterns + your own check';
+      deviceText.textContent = 'On-device AI: not in this browser';
       deviceText.title =
         'Gemini Nano needs desktop Chrome with 22 GB of free disk space and 16 GB of RAM or a GPU with more than 4 GB of memory.';
   }
@@ -129,7 +140,7 @@ async function refreshDevice(): Promise<void> {
 ui.deviceButton.addEventListener('click', async () => {
   ui.deviceButton.disabled = true;
   ui.deviceProgress.hidden = false;
-  ui.deviceText.textContent = 'Chrome is downloading Gemini Nano. You can keep using Masker meanwhile.';
+  ui.deviceText.textContent = 'Downloading Gemini Nano…';
   try {
     if (firebaseReady) {
       await getModels().detector.initializeDeviceModel((p) => {
@@ -178,7 +189,7 @@ async function runMask(text: string): Promise<void> {
   if (state.busy) return;
   state.text = text.replace(/\r\n/g, '\n');
   if (!state.text.trim()) {
-    setStatus(ui.maskStatus, 'Paste some text first.', true);
+    setStatus(ui.maskStatus, 'Paste a letter or drop a file first.', true);
     return;
   }
   state.busy = true;
@@ -199,38 +210,43 @@ async function runMask(text: string): Promise<void> {
   ui.review.hidden = false;
   ui.cloud.hidden = false;
   ui.restoreSection.hidden = false;
+  ui.inputSection.hidden = true;
+  setStatus(ui.maskStatus, '');
 
   // 2. Gemini Nano on this computer, if Chrome has it.
   if (state.device === 'available' && firebaseReady) {
-    setStatus(ui.maskStatus, 'Gemini Nano is reading the document on this computer…');
+    const started = Date.now();
+    const tick = () => setStatus(ui.reviewStatus, `Gemini Nano is reading your letter on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
+    tick();
+    const timer = setInterval(tick, 1000);
     try {
       const { findings, complete } = await detectOnDevice(getModels().detector, state.text, (done, total) => {
-        if (total > 1) setStatus(ui.maskStatus, `Gemini Nano is reading part ${Math.min(done + 1, total)} of ${total} on this computer…`);
+        if (total > 1) setStatus(ui.reviewStatus, `Gemini Nano is reading part ${Math.min(done + 1, total)} of ${total} on this computer…`);
       });
       state.base = resolveOverlaps([...rules, ...findings]);
       state.deviceChecked = complete;
       rebuild();
       if (findings.length === 0 && rules.length > 0) {
-        addWarning('The on-device model did not find anything beyond the patterns. Please check names and places yourself before using the cloud.');
+        addWarning('Gemini Nano found nothing extra. Please check names and places yourself.');
       }
-      if (!complete) addWarning('Part of a long document could not be checked on this computer. Please check it yourself.');
-      setStatus(ui.maskStatus, '');
+      if (!complete) addWarning('Part of a long letter could not be checked by Gemini Nano. Please check it yourself.');
     } catch (e) {
-      addWarning(`The on-device model could not run (${friendlyError(e)}). Only patterns were used: please check names and places yourself.`);
-      setStatus(ui.maskStatus, '');
+      addWarning(`Gemini Nano could not run here (${friendlyError(e)}). Please check names and places yourself.`);
+    } finally {
+      clearInterval(timer);
+      setStatus(ui.reviewStatus, '');
     }
   } else {
     addWarning(
-      'On-device AI is not available here, so only patterns were used: numbers, emails, phones, dates, addresses and names after titles like "Ms.". ' +
-        'Please select any other names or places yourself and hide them.',
+      'This browser has no on-device AI, so only numbers, dates, addresses and names after "Ms." or "Dr." were found. ' +
+        'Select any other name or place on the left and hide it.',
     );
-    setStatus(ui.maskStatus, '');
   }
 
   state.busy = false;
   ui.maskButton.disabled = false;
   updateCloudGate();
-  ui.review.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function addWarning(text: string, danger = false): void {
@@ -295,12 +311,12 @@ function render(): void {
   }
   const counts = [
     bySource.rule && `${bySource.rule} by patterns`,
-    bySource.device && `${bySource.device} by Gemini Nano on this computer`,
+    bySource.device && `${bySource.device} by Gemini Nano`,
     bySource.manual && `${bySource.manual} by you`,
-    bySource['cloud-hint'] && `${bySource['cloud-hint']} after the cloud check`,
+    bySource['cloud-hint'] && `${bySource['cloud-hint']} after the clue check`,
   ].filter(Boolean);
   ui.summary.replaceChildren(
-    el('span', `✓ Checked on this computer. ${hidden.length} detail${hidden.length === 1 ? '' : 's'} hidden.`),
+    el('span', `✓ ${hidden.length} detail${hidden.length === 1 ? '' : 's'} hidden on this computer`),
     el('span', counts.length ? `(${counts.join(', ')})` : '', 'counts'),
   );
 }
@@ -403,7 +419,7 @@ ui.copyButton.addEventListener('click', async () => {
   const masked = maskedText(state.text, state.spans, state.vault);
   try {
     await navigator.clipboard.writeText(masked);
-    setStatus(ui.copyStatus, 'Copied. Paste it into any chatbot, then paste its answer in step 4.');
+    setStatus(ui.copyStatus, "Copied. Paste the chatbot's answer back at the bottom to get your details back.");
   } catch {
     setStatus(ui.copyStatus, 'Could not copy. Select the text on the right and copy it by hand.', true);
   }
@@ -431,7 +447,7 @@ function updateCloudGate(): void {
   const allowed = firebaseReady && !state.busy && (!needsConfirm || ui.confirmCheck.checked);
   ui.riskButton.disabled = !allowed;
   ui.askButton.disabled = !allowed;
-  if (!firebaseReady) setStatus(ui.askStatus, 'This copy of Masker is not connected to Firebase, so cloud steps are off.');
+  if (!firebaseReady) setStatus(ui.askStatus, 'This copy of Masker is not connected to Firebase, so AI questions are off.');
 }
 ui.confirmCheck.addEventListener('change', updateCloudGate);
 
@@ -453,12 +469,12 @@ function cloudAllowed(status: HTMLElement): boolean {
 ui.riskButton.addEventListener('click', async () => {
   if (!cloudAllowed(ui.riskStatus)) return;
   ui.riskButton.disabled = true;
-  setStatus(ui.riskStatus, 'Gemini in the cloud is reading the masked text…');
+  setStatus(ui.riskStatus, 'Looking…');
   ui.risks.replaceChildren();
   const masked = maskedText(state.text, state.spans, state.vault);
   try {
     const { risks } = await checkRisks(getModels().riskChecker, masked);
-    setStatus(ui.riskStatus, risks.length ? 'These phrases could still point to you:' : 'Nothing else stands out. ✓');
+    setStatus(ui.riskStatus, risks.length ? 'These could still point to you:' : 'Nothing else stands out ✓');
     for (const r of risks) ui.risks.append(riskItem(r));
   } catch (e) {
     setStatus(ui.riskStatus, friendlyError(e), true);
@@ -495,7 +511,7 @@ ui.askForm.addEventListener('submit', async (ev) => {
   const question = ui.question.value.trim();
   if (!question || !cloudAllowed(ui.askStatus)) return;
   ui.askButton.disabled = true;
-  setStatus(ui.askStatus, 'Hiding personal details in your question on this computer…');
+  setStatus(ui.askStatus, 'Hiding your details in the question…');
   try {
     let findings = detectWithRules(question);
     if (state.device === 'available' && firebaseReady) {
@@ -508,7 +524,7 @@ ui.askForm.addEventListener('submit', async (ev) => {
     }
     const maskedQuestion = maskFreeText(question, findings, state.vault);
     const maskedDoc = maskedText(state.text, state.spans, state.vault);
-    setStatus(ui.askStatus, 'Asking Gemini with the masked text…');
+    setStatus(ui.askStatus, 'Asking AI…');
     const { answer, source } = await ask(getModels().assistant, maskedDoc, state.history, maskedQuestion);
     state.history.push({ question: maskedQuestion, answer });
     ui.answers.prepend(answerCard(question, maskedQuestion, answer, source));
@@ -530,8 +546,8 @@ function answerCard(question: string, maskedQuestion: string, answer: string, so
   card.append(text);
   const badge =
     source === 'on_device'
-      ? el('span', 'Answered by Gemini Nano on this computer (offline). Real details put back on this computer.', 'badge on_device')
-      : el('span', 'Answered by Gemini in the cloud, which saw only masked text. Real details put back on this computer.', 'badge in_cloud');
+      ? el('span', 'Answered by Gemini Nano on this computer', 'badge on_device')
+      : el('span', 'Answered by Gemini in the cloud · it saw only the hidden version', 'badge in_cloud');
   card.append(badge);
   return card;
 }
@@ -550,11 +566,51 @@ onNetwork((entry: NetEntry) => {
       : el('span', entry.bytes ? 'no hidden details inside ✓' : 'no text inside ✓', 'ok'),
   );
   ui.netlog.prepend(li);
+  const n = ui.netlog.querySelectorAll('li:not(.empty)').length;
+  ui.netCount.textContent = `${n} request${n === 1 ? '' : 's'}${entry.blocked ? ', 1 stopped' : ''}`;
 });
 
 // ---------- inputs ----------
 
 ui.maskButton.addEventListener('click', () => runMask(ui.input.value));
+
+async function useFile(file: File | undefined): Promise<void> {
+  if (!file) return;
+  setStatus(ui.maskStatus, `Reading ${file.name} on this computer…`);
+  try {
+    const text = await readFileText(file);
+    ui.input.value = text;
+    await runMask(text);
+  } catch (e) {
+    setStatus(ui.maskStatus, e instanceof FileReadError ? e.message : 'Could not read this file. Copy the text and paste it instead.', true);
+  }
+}
+
+// Never let the browser open a dropped file in a new page.
+for (const type of ['dragover', 'drop']) {
+  window.addEventListener(type, (ev) => ev.preventDefault());
+}
+ui.dropZone.addEventListener('dragover', () => ui.dropZone.classList.add('over'));
+ui.dropZone.addEventListener('dragleave', () => ui.dropZone.classList.remove('over'));
+window.addEventListener('drop', (ev) => {
+  ui.dropZone.classList.remove('over');
+  const file = (ev as DragEvent).dataTransfer?.files?.[0];
+  if (file && !ui.inputSection.hidden) void useFile(file);
+});
+ui.chooseFile.addEventListener('click', () => ui.fileInput.click());
+ui.fileInput.addEventListener('change', () => {
+  void useFile(ui.fileInput.files?.[0]);
+  ui.fileInput.value = '';
+});
+ui.startOver.addEventListener('click', () => {
+  ui.inputSection.hidden = false;
+  ui.review.hidden = true;
+  ui.cloud.hidden = true;
+  ui.restoreSection.hidden = true;
+  state.vault.clear();
+  ui.input.focus();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 $('sample-doctor').addEventListener('click', () => {
   ui.input.value = DOCTOR_LETTER;
   runMask(DOCTOR_LETTER);
