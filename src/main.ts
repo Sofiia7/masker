@@ -657,9 +657,14 @@ async function useFile(file: File | undefined): Promise<void> {
     await runMask(text);
   } catch (e) {
     done();
+    if (import.meta.env.DEV) console.warn('[masker]', e);
     setStatus(
       ui.maskStatus,
-      e instanceof FileReadError ? e.message : `Could not read this file (${friendlyError(e)}). Copy the text and paste it instead.`,
+      e instanceof FileReadError
+        ? e.message
+        : isImage
+          ? 'Gemini Nano could not read this photo on this computer. Try again, try a sharper photo, or paste the text.'
+          : 'Could not read this file. Copy the text and paste it instead.',
       true,
     );
   }
