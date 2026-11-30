@@ -49,6 +49,14 @@
             <button id="choose-file" class="ghost">Choose file</button>
             <input id="file-input" type="file" accept=".pdf,.txt,.md,.eml,application/pdf,text/plain,image/*" hidden />
           </div>
+          <div class="busy" id="busy" hidden aria-live="polite">
+            <img id="busy-thumb" alt="" hidden />
+            <div class="busy-body">
+              <div class="busy-title" id="busy-title">Reading your file on this computer…</div>
+              <div class="busy-sub" id="busy-sub"></div>
+              <div class="bar" aria-hidden="true"><span></span></div>
+            </div>
+          </div>
           <textarea id="input" rows="7" spellcheck="false" placeholder="Paste a document from your doctor, bank, landlord or lawyer…"></textarea>
           <div class="row">
             <button id="mask-button" class="primary">Hide my details</button>

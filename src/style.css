@@ -283,3 +283,17 @@ footer { text-align: center; color: var(--faint); font-size: 0.82rem; padding: 2
 .clue-line { color: var(--muted); font-size: 0.92rem; }
 .clue-line q { color: var(--warn); }
 footer a { color: var(--text-2); }
+
+/* Working state: big and obvious, because the on-device model can take a while. */
+.drop.working > :not(.busy) { display: none; }
+.busy { display: flex; gap: 1rem; align-items: center; padding: 0.4rem 0.2rem; }
+.busy img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line-strong); flex: none; }
+.busy-body { flex: 1; display: grid; gap: 0.35rem; }
+.busy-title { font-weight: 650; font-size: 1.05rem; color: var(--local); }
+.busy-sub { color: var(--muted); font-size: 0.9rem; }
+.bar { position: relative; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 0.3rem; }
+.bar span { position: absolute; inset: 0 auto 0 0; width: 35%; border-radius: 999px; background: linear-gradient(90deg, var(--local), var(--cloud)); animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { left: -35%; } 100% { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bar span { animation: none; width: 100%; opacity: 0.5; } }
+.banner { display: flex; gap: 0.9rem; align-items: center; padding: 0.75rem 1rem; border-radius: var(--radius-sm); background: var(--local-bg); border: 1px solid oklch(0.83 0.12 165 / 0.25); }
+.banner .busy-body { gap: 0.2rem; }

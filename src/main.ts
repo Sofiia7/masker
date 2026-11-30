@@ -25,6 +25,10 @@ const ui = {
   deviceTip: $('device-tip'),
   rotator: $('rotator'),
   inputSection: $('step-input'),
+  busy: $('busy'),
+  busyThumb: $<HTMLImageElement>('busy-thumb'),
+  busyTitle: $('busy-title'),
+  busySub: $('busy-sub'),
   dropZone: $('drop-zone'),
   fileInput: $<HTMLInputElement>('file-input'),
   chooseFile: $<HTMLButtonElement>('choose-file'),
@@ -231,12 +235,12 @@ async function runMask(text: string): Promise<void> {
     );
   } else if (state.device === 'available' && firebaseReady) {
     const started = Date.now();
-    const tick = () => setStatus(ui.reviewStatus, `Gemini Nano is reading your document on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
+    const tick = () => showReviewBanner(`Gemini Nano is looking for personal details on this computer`, Math.round((Date.now() - started) / 1000));
     tick();
     const timer = setInterval(tick, 1000);
     try {
       const { findings, complete } = await detectOnDevice(getModels().detector, state.text, (done, total) => {
-        if (total > 1) setStatus(ui.reviewStatus, `Gemini Nano is reading part ${Math.min(done + 1, total)} of ${total} on this computer…`);
+        if (total > 1) showReviewBanner(`Gemini Nano is reading part ${Math.min(done + 1, total)} of ${total} on this computer`, Math.round((Date.now() - started) / 1000));
       });
       state.base = resolveOverlaps([...rules, ...findings]);
       state.deviceChecked = complete;
@@ -249,7 +253,8 @@ async function runMask(text: string): Promise<void> {
       addWarning(`Gemini Nano could not run here (${friendlyError(e)}). Please check names and places yourself.`);
     } finally {
       clearInterval(timer);
-      setStatus(ui.reviewStatus, '');
+      ui.reviewStatus.replaceChildren();
+      ui.reviewStatus.classList.remove('banner');
     }
   } else {
     addWarning(
@@ -262,6 +267,22 @@ async function runMask(text: string): Promise<void> {
   ui.maskButton.disabled = false;
   updateCloudGate();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showReviewBanner(title: string, seconds: number): void {
+  const sub = `${seconds} s · the patterns already hid what they found · nothing is uploaded`;
+  const existing = ui.reviewStatus.querySelector('.busy-title');
+  if (existing) {
+    existing.textContent = title;
+    ui.reviewStatus.querySelector('.busy-sub')!.textContent = sub;
+    return;
+  }
+  const body = el('div', undefined, 'busy-body');
+  const bar = el('div', undefined, 'bar');
+  bar.append(el('span'));
+  body.append(el('div', title, 'busy-title'), el('div', sub, 'busy-sub'), bar);
+  ui.reviewStatus.classList.add('banner');
+  ui.reviewStatus.replaceChildren(body);
 }
 
 function addWarning(text: string, danger = false): void {
@@ -596,27 +617,46 @@ onNetwork((entry: NetEntry) => {
 
 ui.maskButton.addEventListener('click', () => runMask(ui.input.value));
 
+/** Big, obvious working state inside the drop zone; the on-device model can take minutes on a busy laptop. */
+function showBusy(title: string, thumb?: string): () => void {
+  const started = Date.now();
+  ui.dropZone.classList.add('working');
+  ui.busy.hidden = false;
+  ui.busyTitle.textContent = title;
+  ui.busyThumb.hidden = !thumb;
+  if (thumb) ui.busyThumb.src = thumb;
+  const tick = () => {
+    const s = Math.round((Date.now() - started) / 1000);
+    ui.busySub.textContent = `${s} s · on a busy laptop this can take 1-3 minutes · nothing is uploaded`;
+  };
+  tick();
+  const timer = setInterval(tick, 1000);
+  return () => {
+    clearInterval(timer);
+    ui.dropZone.classList.remove('working');
+    ui.busy.hidden = true;
+    if (thumb) URL.revokeObjectURL(thumb);
+    ui.busyThumb.removeAttribute('src');
+  };
+}
+
 async function useFile(file: File | undefined): Promise<void> {
   if (!file) return;
-  setStatus(ui.maskStatus, `Reading ${file.name} on this computer…`);
+  setStatus(ui.maskStatus, '');
+  const isImage = file.type.startsWith('image/');
   const canReadPhotos = state.device === 'available' && firebaseReady;
-  let timer: ReturnType<typeof setInterval> | undefined;
-  const readImage = canReadPhotos
-    ? async (jpeg: Blob) => {
-        const started = Date.now();
-        const tick = () => setStatus(ui.maskStatus, `Gemini Nano is reading your photo on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
-        tick();
-        timer = setInterval(tick, 1000);
-        return readImageOnDevice(getModels().reader, jpeg);
-      }
-    : undefined;
+  const done = showBusy(
+    isImage ? 'Gemini Nano is reading your photo on this computer' : `Reading ${file.name} on this computer`,
+    isImage ? URL.createObjectURL(file) : undefined,
+  );
+  const readImage = canReadPhotos ? (jpeg: Blob) => readImageOnDevice(getModels().reader, jpeg) : undefined;
   try {
     const text = await readFileText(file, readImage);
-    clearInterval(timer);
+    done();
     ui.input.value = text;
     await runMask(text);
   } catch (e) {
-    clearInterval(timer);
+    done();
     setStatus(
       ui.maskStatus,
       e instanceof FileReadError ? e.message : `Could not read this file (${friendlyError(e)}). Copy the text and paste it instead.`,
