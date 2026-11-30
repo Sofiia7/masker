@@ -110,3 +110,28 @@ describe('leak guard', () => {
     expect(findLeaks('a grace period applies', ['Grace'])).toEqual([]);
   });
 });
+
+describe('forms with fields on separate lines (fictional data)', () => {
+  const device = (text: string, word: string, type: Finding['type'], from = 0): Finding => {
+    const start = text.indexOf(word, from);
+    return { start, end: start + word.length, text: word, type, source: 'device', masked: true };
+  };
+
+  it('joins address lines into one label', () => {
+    const text = 'Address (number and street)\n12 OAK ST\nSpringfield, NJ 07000\nNew Jersey\nNJ\nMake sure the SSN is correct.';
+    const findings = [...detectWithRules(text), device(text, 'New Jersey', 'ADDRESS'), device(text, 'NJ\n', 'ADDRESS', text.indexOf('Jersey'))];
+    findings[findings.length - 1] = { ...findings[findings.length - 1], text: 'NJ', end: findings[findings.length - 1].start + 2 };
+    const vault = new Vault();
+    const masked = maskedText(text, labelFindings(text, findings, vault), vault);
+    expect(masked).toBe('Address (number and street)\n[ADDRESS_1]\nMake sure the SSN is correct.');
+  });
+
+  it('keeps a first name and a double last name as one person', () => {
+    const text = 'Last name\nDOE\nSMITH\nFirst name\nJANE\nAddress';
+    const findings = [...detectWithRules(text), device(text, 'SMITH', 'PERSON')];
+    const vault = new Vault();
+    const masked = maskedText(text, labelFindings(text, findings, vault), vault);
+    expect(masked).toBe('Last name\n[PERSON_1]\n[PERSON_1]\nFirst name\n[PERSON_1]\nAddress');
+    expect(vault.restore('[PERSON_1]')).toBe('DOE SMITH JANE');
+  });
+});

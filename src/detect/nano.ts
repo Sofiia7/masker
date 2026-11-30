@@ -58,6 +58,10 @@ export function buildDetectPrompt(chunk: string): string {
   ].join('\n');
 }
 
+/** Form labels the model sometimes returns as if they were data ("Social security number"). */
+const FIELD_LABEL =
+  /^(?:your |spouse'?s |dependent'?s )?(?:social security(?: number)?|ssn|(?:first|last|middle|full|given|family) name|middle initial|name|surname|address|street address|home address|city|state|zip(?: code)?|country|date of birth|dob|phone(?: number)?|e-?mail(?: address)?|signature|occupation|employer|account number|routing number|filer id)$/i;
+
 /** Keeps only items that really appear in the text, so a made-up item cannot slip in. */
 export function parseDetectResponse(json: string, chunk: string, offset: number): Finding[] {
   let data: unknown;
@@ -75,6 +79,7 @@ export function parseDetectResponse(json: string, chunk: string, offset: number)
     if (typeof raw !== 'string' || typeof kind !== 'string') continue;
     const text = raw.trim().replace(/[.,;:]+$/, '');
     if (text.length < 2 || text.length > 120 || /^\[.*\]$/.test(text)) continue;
+    if (FIELD_LABEL.test(text)) continue; // a form label, not data
     const at = chunk.indexOf(text);
     if (at === -1) continue;
     out.push(makeFinding(offset + at, text, TYPE_MAP[kind] ?? 'DETAIL', 'device'));

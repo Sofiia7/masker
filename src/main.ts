@@ -191,6 +191,21 @@ async function downloadModelDirectly(onProgress: (p: number) => void): Promise<v
 
 // ---------- masking ----------
 
+/**
+ * After Gemini Nano adds its findings, labels are rebuilt from scratch so a first name found by the
+ * patterns and a last name found by the model join one person. Safe: the cloud stays locked until now.
+ * Details the person chose to show stay shown.
+ */
+function relabelFromScratch(): void {
+  const shown = new Set<string>();
+  for (const e of state.vault.entities.values()) if (!e.masked) for (const v of e.values) shown.add(v);
+  state.vault.clear();
+  const all = resolveOverlaps([...state.base, ...state.extra]);
+  state.spans = labelFindings(state.text, all, state.vault);
+  for (const e of state.vault.entities.values()) if (e.values.some((v) => shown.has(v))) e.masked = false;
+  render();
+}
+
 function rebuild(): void {
   const all = resolveOverlaps([...state.base, ...state.extra]);
   state.spans = labelFindings(state.text, all, state.vault);
@@ -245,7 +260,7 @@ async function runMask(text: string): Promise<void> {
       });
       state.base = resolveOverlaps([...rules, ...findings]);
       state.deviceChecked = complete;
-      rebuild();
+      relabelFromScratch();
       if (findings.length === 0 && rules.length > 0) {
         addWarning('Gemini Nano found nothing extra. Please check names and places yourself.');
       }

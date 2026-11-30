@@ -118,7 +118,7 @@ const PATTERNS: PatternSpec[] = [
   // Street addresses and "City, ST 12345" lines.
   {
     re: new RegExp(
-      String.raw`(?<![\w-])\d{1,6}[ \t]+(?:[NSEW]\.?[ \t]+)?(?:[A-Z0-9][A-Za-z0-9'’.-]*[ \t]+){0,4}(?:${STREET_SUFFIX})\b\.?(?:,?[ \t]*(?:Apt|Apartment|Suite|Ste|Unit|Fl|Floor|#)\.?[ \t]*[A-Z0-9-]+)?`,
+      String.raw`(?<![\w-])\d{1,6}[ \t]+(?:[NSEW]\.?[ \t]+)?(?:[A-Z0-9][A-Za-z0-9'’.-]*[ \t]+){0,4}(?:${STREET_SUFFIX}|${STREET_SUFFIX.toUpperCase()})\b\.?(?:,?[ \t]*(?:Apt|APT|Apartment|Suite|SUITE|Ste|STE|Unit|UNIT|Fl|Floor|#)\.?[ \t]*[A-Z0-9-]+)?`,
       'g',
     ),
     type: 'ADDRESS',

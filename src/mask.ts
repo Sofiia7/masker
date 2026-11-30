@@ -194,34 +194,55 @@ export function expandFindings(text: string, findings: Finding[]): Finding[] {
   return resolveOverlaps([...findings, ...extra]);
 }
 
-/** Builds spans with labels from findings. */
 /**
- * What may stand between a first and a last name of the same person:
- * spaces, a comma, or a form label ("First name JOHN Last name DOE", "M.I.").
+ * What may stand between parts of one person's name:
+ * spaces, a comma, or a form label ("Last name DOE SMITH First name JANE", "M.I.").
  */
 const NAME_GAP = /^[\s,]*(?:(?:first|middle|last|given|family|sur)[ \t]*name|surname|initial|m\.?[ \t]?i\.?|имя|фамилия|отчество)?[\s:.,]*$/i;
 
+/**
+ * Address lines that follow each other ("226 MAIN ST" / "Springfield, NJ 07005" / "New Jersey")
+ * become one finding, so the cloud sees one [ADDRESS_1] instead of four labels.
+ */
+function joinAddressLines(text: string, findings: Finding[]): Finding[] {
+  const out: Finding[] = [];
+  for (const f of findings) {
+    const last = out[out.length - 1];
+    if (last && last.type === 'ADDRESS' && f.type === 'ADDRESS' && /^[\s,]{0,4}$/.test(text.slice(last.end, f.start))) {
+      out[out.length - 1] = { ...last, end: f.end, text: text.slice(last.start, f.end), masked: last.masked || f.masked };
+    } else {
+      out.push(f);
+    }
+  }
+  return out;
+}
+
 /** Builds spans with labels from findings. Name parts in neighbouring form fields share one label. */
 export function labelFindings(text: string, findings: Finding[], vault: Vault): Span[] {
-  const expanded = expandFindings(text, findings);
-  let previous: { end: number; label: string; text: string } | undefined;
+  const expanded = joinAddressLines(text, expandFindings(text, findings));
+  let chain: { end: number; label: string; parts: string[] } | undefined;
+  const words = (s: string) => s.trim().split(/\s+/).length;
   return expanded.map((f) => {
     let e: Entity | undefined;
-    if (f.type === 'PERSON' && previous && f.start - previous.end <= 40 && !vault.find(f.type, f.text)) {
-      const gap = text.slice(previous.end, f.start);
-      const words = (s: string) => s.trim().split(/\s+/).length;
-      // Parts of one name are short ("JOHN" + "DOE"); two full names in a list are two people.
-      const parts = words(previous.text) + words(f.text) <= 3 && Math.min(words(previous.text), words(f.text)) === 1;
-      const commaOk = !gap.includes(',') || words(previous.text) + words(f.text) === 2;
-      if (parts && commaOk && NAME_GAP.test(gap)) {
-        e = vault.link(previous.label, f.text, f.source);
-        // The full name too, so the answer says "Jane Doe" rather than only one part.
-        const full = `${previous.text} ${f.text}`;
+    if (f.type === 'PERSON' && chain && f.start - chain.end <= 40) {
+      const gap = text.slice(chain.end, f.start);
+      const last = chain.parts[chain.parts.length - 1];
+      // Parts of one name are short ("DOE", "SMITH", "JANE"); two full names in a list are two people.
+      const short = words(f.text) <= 2 && words(last) <= 2 && Math.min(words(f.text), words(last)) === 1;
+      const commaOk = !gap.includes(',') || words(last) + words(f.text) === 2;
+      const known = vault.find(f.type, f.text);
+      if (short && commaOk && NAME_GAP.test(gap) && (!known || known.label === chain.label)) {
+        e = vault.link(chain.label, f.text, f.source);
+        chain.parts.push(f.text);
+        // The whole name too, so the answer says "Jane Doe Smith" rather than one part.
+        const full = chain.parts.join(' ');
         if (e && !e.values.includes(full)) e.values.push(full);
       }
     }
     e ??= vault.assign(f.type, f.text, f.source, f.masked);
-    previous = f.type === 'PERSON' ? { end: f.end, label: e.label, text: f.text } : undefined;
+    if (f.type !== 'PERSON') chain = undefined;
+    else if (!chain || chain.label !== e.label) chain = { end: f.end, label: e.label, parts: [f.text] };
+    else chain.end = f.end;
     return { start: f.start, end: f.end, text: f.text, label: e.label };
   });
 }
