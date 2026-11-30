@@ -2,7 +2,7 @@ import '@fontsource-variable/inter';
 import './style.css';
 import { installNetworkGuard, LeakBlockedError, onNetwork, setHiddenValuesSource, type NetEntry } from './netlog';
 import { detectWithRules, resolveOverlaps } from './detect/rules';
-import { detectOnDevice } from './detect/nano';
+import { detectOnDevice, readImageOnDevice } from './detect/nano';
 import type { EntityType, Finding, FindingSource } from './detect/types';
 import { makeFinding } from './detect/types';
 import { labelFindings, maskedText, maskFreeText, Vault, type Span } from './mask';
@@ -599,12 +599,29 @@ ui.maskButton.addEventListener('click', () => runMask(ui.input.value));
 async function useFile(file: File | undefined): Promise<void> {
   if (!file) return;
   setStatus(ui.maskStatus, `Reading ${file.name} on this computer…`);
+  const canReadPhotos = state.device === 'available' && firebaseReady;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const readImage = canReadPhotos
+    ? async (jpeg: Blob) => {
+        const started = Date.now();
+        const tick = () => setStatus(ui.maskStatus, `Gemini Nano is reading your photo on this computer… ${Math.round((Date.now() - started) / 1000)} s`);
+        tick();
+        timer = setInterval(tick, 1000);
+        return readImageOnDevice(getModels().reader, jpeg);
+      }
+    : undefined;
   try {
-    const text = await readFileText(file);
+    const text = await readFileText(file, readImage);
+    clearInterval(timer);
     ui.input.value = text;
     await runMask(text);
   } catch (e) {
-    setStatus(ui.maskStatus, e instanceof FileReadError ? e.message : 'Could not read this file. Copy the text and paste it instead.', true);
+    clearInterval(timer);
+    setStatus(
+      ui.maskStatus,
+      e instanceof FileReadError ? e.message : `Could not read this file (${friendlyError(e)}). Copy the text and paste it instead.`,
+      true,
+    );
   }
 }
 

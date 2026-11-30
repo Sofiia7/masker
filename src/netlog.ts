@@ -57,6 +57,8 @@ export function installNetworkGuard(): void {
   const original = window.fetch.bind(window);
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+    // data: and blob: are read inside the page (for example a photo handed to Gemini Nano); nothing leaves.
+    if (url.protocol === 'data:' || url.protocol === 'blob:') return original(input, init);
     const text = await bodyText(input, init);
     const leaks = text ? findLeaks(text, hiddenValues()) : [];
     const entry: NetEntry = {

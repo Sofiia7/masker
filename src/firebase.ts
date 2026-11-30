@@ -50,6 +50,7 @@ export const DETECT_SCHEMA = {
 
 export interface Models {
   detector: GenerativeModel;
+  reader: GenerativeModel;
   riskChecker: GenerativeModel;
   assistant: GenerativeModel;
 }
@@ -80,6 +81,14 @@ export function getModels(): Models {
     },
   });
 
+  // Reads photos of documents. Same rule: ONLY_ON_DEVICE, the photo never leaves the computer.
+  const reader = getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_ON_DEVICE,
+    onDeviceParams: {
+      createOptions: { expectedInputs: [...ENGLISH, { type: 'image' as const }], expectedOutputs: ENGLISH },
+    },
+  });
+
   const riskChecker = getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_IN_CLOUD,
     inCloudParams: {
@@ -105,7 +114,7 @@ export function getModels(): Models {
     onDeviceParams: { createOptions: { expectedInputs: ENGLISH, expectedOutputs: ENGLISH } },
   });
 
-  models = { detector, riskChecker, assistant };
+  models = { detector, reader, riskChecker, assistant };
   return models;
 }
 

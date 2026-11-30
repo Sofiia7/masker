@@ -52,6 +52,7 @@ flowchart LR
 | Label table (`[PERSON_1]` = real name) | Memory of this tab only | none | Never sent, never stored, gone when the tab closes |
 | "What could still identify me?" (rare job, small town, a relative's first name) | **Gemini in the cloud** | `ONLY_IN_CLOUD`, JSON schema output | Needs world knowledge a small local model lacks. Sees masked text only |
 | Questions about the document | **Gemini in the cloud**, Gemini Nano when offline | `PREFER_IN_CLOUD` | Better answers from the bigger model; still works on a plane. Either way it sees masked text only |
+| Reading a photo of a document | **Gemini Nano on this computer** | `ONLY_ON_DEVICE`, image input | A photo of a medical or bank letter is as private as the text. It is never sent to the cloud; without Gemini Nano, Masker asks you to paste the text instead |
 | Putting real details back into the answer | Plain code in the page | none | Only this tab has the label table |
 
 Every AI call goes through the Firebase AI Logic SDK (`firebase/ai`, `getGenerativeModel` with `InferenceMode`). Each answer on screen says where it was computed (`inferenceSource`).
@@ -76,7 +77,7 @@ Code map: [`src/firebase.ts`](src/firebase.ts) (the three models and App Check),
 
 **Website:** https://masker-d7943.web.app
 
-1. Drop a PDF or text file, paste a letter, or click **Try a doctor's letter** (fictional data). Files are read in the browser with pdf.js and never uploaded.
+1. Drop a PDF, a photo or a text file, paste a letter, or click **Try a doctor's letter** (fictional data). PDFs are read in the browser with pdf.js; photos are read by Gemini Nano on your computer (`ONLY_ON_DEVICE`, image input). Nothing is uploaded.
 2. See what is hidden: yellow = hidden; the underline color says who found it (pattern, Gemini Nano, you, clue check). Click a highlight to show or hide it; select any text to hide it yourself.
 3. Ask AI a question. The answer comes back with your real details, and a badge says where it was computed.
 4. Optional: **Find other clues that could identify me**, then **Hide this** on a suggestion. Or click **Copy for ChatGPT / Claude**, ask there, and paste the answer into **Got an answer from ChatGPT or Claude?** to get your details back.

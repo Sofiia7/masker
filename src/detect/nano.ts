@@ -130,3 +130,22 @@ async function runDetection(
   onProgress?.(chunks.length, chunks.length);
   return { findings, complete };
 }
+
+/** Turns a photo of a document into text with Gemini Nano, on this computer (ONLY_ON_DEVICE). */
+export async function readImageOnDevice(model: GenerativeModel, jpeg: Blob): Promise<string> {
+  const bytes = new Uint8Array(await jpeg.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const result = await model.generateContent([
+    'Transcribe all text in this image exactly as written, line by line, in its original language. ' +
+      'Do not translate, summarize, explain or add anything. Output only the text.',
+    { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: btoa(binary) } },
+  ]);
+  if (result.response.inferenceSource && result.response.inferenceSource !== 'on_device') {
+    throw new Error('The photo was not read on this device.');
+  }
+  return result.response
+    .text()
+    .replace(/^```[a-z]*\n?|```$/g, '')
+    .trim();
+}
