@@ -1,0 +1,22 @@
+{
+  "name": "masker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hide personal data on your own computer before asking an AI about a private letter, then put it back.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

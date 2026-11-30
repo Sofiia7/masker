@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0a0b10" />
+    <title>Masker - ask AI about private documents without saying who you are</title>
+    <meta name="description" content="Masker hides names, numbers and addresses on your own computer with Gemini Nano, sends only masked text to the cloud, and puts the real details back into the answer." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">▚</span>
+        <div>
+          <h1>Masker</h1>
+          <p class="tagline">Ask AI about a private document without telling it who you are.</p>
+        </div>
+      </div>
+      <div class="device" id="device" aria-live="polite">
+        <span class="dot" id="device-dot"></span>
+        <span id="device-text">Checking on-device AI…</span>
+        <button id="device-button" class="small" hidden>Turn on on-device AI</button>
+        <progress id="device-progress" max="1" value="0" hidden></progress>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" id="step-input">
+        <h2><span class="num">1</span> Paste a letter or document</h2>
+        <p class="hint">A letter from your doctor, bank, landlord or lawyer. It stays on this computer.</p>
+        <textarea id="input" rows="10" spellcheck="false" placeholder="Paste the text here…"></textarea>
+        <div class="row">
+          <button id="mask-button" class="primary">Hide personal details</button>
+          <button id="sample-doctor" class="ghost">Try a sample doctor's letter</button>
+          <button id="sample-bank" class="ghost">Try a sample bank letter</button>
+          <span class="status" id="mask-status" aria-live="polite"></span>
+        </div>
+      </section>
+
+      <section class="card" id="step-review" hidden>
+        <h2><span class="num">2</span> Check what is hidden</h2>
+        <div class="summary" id="summary" aria-live="polite"></div>
+        <div id="warnings"></div>
+        <div class="columns">
+          <div class="col">
+            <h3>Your document <span class="where local">stays on this computer</span></h3>
+            <p class="hint">Click a highlight to hide or show it. Select any other text to hide it yourself.</p>
+            <div class="doc" id="doc-view" tabindex="0"></div>
+          </div>
+          <div class="col">
+            <h3>What the cloud will see <span class="where cloud">only this can leave</span></h3>
+            <p class="hint">Real details are replaced by labels. The table of labels never leaves this tab.</p>
+            <div class="doc masked" id="masked-view"></div>
+            <div class="row">
+              <button id="copy-button" class="ghost">Copy safe version</button>
+              <span class="status" id="copy-status" aria-live="polite"></span>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="chip src-rule">rule</span> found by a pattern
+          <span class="chip src-device">on device</span> found by Gemini Nano on this computer
+          <span class="chip src-manual">you</span> hidden by you
+          <span class="chip src-cloud-hint">cloud tip</span> hidden after the cloud check
+          <span class="chip shown">shown</span> visible to the cloud
+        </div>
+      </section>
+
+      <section class="card" id="step-cloud" hidden>
+        <h2><span class="num">3</span> Ask Gemini <span class="where cloud">cloud, sees masked text only</span></h2>
+        <p class="notice" id="cloud-notice">
+          Cloud steps send only the masked text on the right to Google Gemini through Firebase, on Google's free tier.
+          Google may keep that text, and people at Google may read it to improve their products.
+          That is why names, numbers and addresses never leave this computer.
+        </p>
+        <label class="confirm" id="confirm-row" hidden>
+          <input type="checkbox" id="confirm-check" />
+          I checked the text on the right. Nothing that identifies me is left.
+        </label>
+
+        <div class="block">
+          <div class="row">
+            <button id="risk-button" class="cloud">Check what could still identify me</button>
+            <span class="status" id="risk-status" aria-live="polite"></span>
+          </div>
+          <ul class="risks" id="risks"></ul>
+        </div>
+
+        <div class="block">
+          <form id="ask-form" class="ask">
+            <input id="question" type="text" autocomplete="off" placeholder="What does this letter mean for me?" />
+            <button id="ask-button" class="cloud" type="submit">Ask Gemini</button>
+          </form>
+          <div class="status" id="ask-status" aria-live="polite"></div>
+          <div id="answers"></div>
+        </div>
+      </section>
+
+      <section class="card" id="step-restore" hidden>
+        <h2><span class="num">4</span> Used another chatbot?</h2>
+        <p class="hint">Paste its answer here. The labels turn back into the real details, on this computer.</p>
+        <textarea id="restore-input" rows="5" spellcheck="false" placeholder="Paste the chatbot's answer…"></textarea>
+        <div class="row"><button id="restore-button">Put the real details back</button></div>
+        <div class="doc restored" id="restore-output" hidden></div>
+      </section>
+
+      <section class="card netlog">
+        <h2>What left this computer</h2>
+        <p class="hint">Every request this page makes is listed here. A request that still contains a hidden detail is stopped before it is sent.</p>
+        <ol id="netlog"><li class="empty">Nothing yet.</li></ol>
+      </section>
+    </main>
+
+    <div class="popover" id="popover" hidden role="toolbar" aria-label="Hide selected text">
+      <span>Hide as</span>
+      <button data-type="PERSON">name</button>
+      <button data-type="ADDRESS">place</button>
+      <button data-type="ORG">organization</button>
+      <button data-type="ID">number</button>
+      <button data-type="DETAIL">other</button>
+    </div>
+
+    <footer>
+      Masker is open source (Apache-2.0). It is a privacy helper, not medical, legal or financial advice.
+      No analytics, no accounts, nothing stored.
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
