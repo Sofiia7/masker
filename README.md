@@ -5,7 +5,7 @@
 [![Gemini Nano on device](https://img.shields.io/badge/Gemini%20Nano-on%20device-34a853)](https://developer.chrome.com/docs/ai/prompt-api)
 [![Zero analytics](https://img.shields.io/badge/analytics-none-lightgrey)](#privacy-and-security)
 
-**[▶ Try the live demo](https://masker-d7943.web.app)** · Demo video: _link added at submission_
+**[▶ Try the live demo](https://masker-d7943.web.app)** · **[▶ Watch the 2-minute demo](https://youtu.be/9p8uF7M5ZaQ)**
 
 **Your diagnosis. Their training data.** Masker wipes your name, SSN and address on your computer before ChatGPT, Gemini or Claude reads your document, and puts them back in the answer.
 
